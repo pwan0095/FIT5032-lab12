@@ -1,7 +1,46 @@
 <script setup>
-import JSONLab from './components/JSONLab.vue'
 import BHeader from './components/BHeader.vue'
-import LibraryRegistrationForm from './components/LibraryRegistrationForm.vue'
+import { onMounted, ref } from 'vue';
+import { getAuth, onAuthStateChanged, signOut } from "firebase/auth";
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
+const isLoggedIn = ref(false);
+const userEmail = ref('');
+const userRole = ref(''); 
+
+let auth;
+onMounted(() => {
+  auth = getAuth();
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      isLoggedIn.value = true;
+      userEmail.value = user.email;
+
+      if (user.email === 'admin@test.com') {
+        userRole.value = 'Admin';
+      } else {
+        userRole.value = 'Standard User';
+      }
+  
+
+    } else {
+      isLoggedIn.value = false;
+      userEmail.value = '';
+      userRole.value = ''; 
+    }
+  });
+});
+
+const handleSignOut = () => {
+  signOut(auth).then(() => {
+    console.log("User signed out.");
+    console.log(auth.currentUser);
+    router.push('/');
+  }).catch((error) => {
+    console.error("Sign out error", error);
+  });
+};
 </script>
 
 <template>
@@ -9,37 +48,42 @@ import LibraryRegistrationForm from './components/LibraryRegistrationForm.vue'
     <BHeader />
   </header>
 
-  <main>
-    <LibraryRegistrationForm />
-    <!-- <JSONLab /> -->
-  </main>
+  <div v-if="isLoggedIn" class="user-status-bar">
+    <span>Welcome, <strong>{{ userRole }}</strong> ({{ userEmail }})</span>
+    <button @click="handleSignOut" class="logout-button">Sign Out</button>
+  </div>
+
+  <div class="container mt-5">
+    <div class="row">
+      <div class="col-md-10 offset-md-1">
+        <main>
+          <router-view></router-view>
+        </main>
+      </div>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-/* header {
-  line-height: 1.5;
+.user-status-bar {
+  background-color: #e7f3ff;
+  padding: 8px 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #cce0f5;
+  color: #333;
 }
-
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
+.logout-button {
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.9em;
 }
-
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-} */
+.logout-button:hover {
+  background-color: #c82333;
+}
 </style>
